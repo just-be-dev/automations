@@ -10,7 +10,7 @@ export const accessJwtHeader = "cf-access-jwt-assertion";
 
 // NOTE: The account's Zero Trust team domain, fixed per account. Access signs its JWTs with this
 // team's keys, published at `https://<team>/cdn-cgi/access/certs`, and names it as the issuer.
-export const accessTeamDomain = "round-bush-6519.cloudflareaccess.com";
+export const accessTeamDomain = "just-be.cloudflareaccess.com";
 
 /** What a JWT must show: the team that issued it and the application it's for. */
 export interface AccessJwtCheck {
