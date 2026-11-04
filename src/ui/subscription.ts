@@ -1,9 +1,13 @@
-/** Keeps the hub shell's sidebar in step with the studio, and turns its action buttons into Messages. */
+/**
+ * Keeps the hub shell's sidebar in step with the studio, turns its action buttons into Messages, and
+ * delivers the hub rail's picks of the studio's sections (capabilities.ts).
+ */
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Subscription } from "foldkit";
+import { sectionMessages } from "./capabilities.ts";
 import { type HubNav, hubActionMessage, hubNavOf, publishHubNav } from "./hub-nav.ts";
 import type { Message } from "./message.ts";
 import type { Model } from "./model.ts";
@@ -37,4 +41,6 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
       ),
     ),
   ),
+  /** A section the hub's rail or its assistant opened, as the link to it would. */
+  hubSections: Subscription.persistentEntry(sectionMessages),
 }));

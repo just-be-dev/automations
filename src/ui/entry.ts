@@ -1,7 +1,9 @@
 /** Boots the browser application with saved preferences, routing, and the studio's fonts and styles. */
+import * as Frame from "@just-be/hub-app/Frame";
 import { Runtime } from "foldkit";
 import { UrlRequest } from "foldkit/navigation";
 import { stripUrl } from "./base-path.ts";
+import { pageCapabilities } from "./capabilities.ts";
 import { init } from "./main.ts";
 import { Message } from "./message.ts";
 import { Model } from "./model.ts";
@@ -38,3 +40,7 @@ const application = Runtime.makeApplication({
 });
 
 Runtime.run(application, { flags: loadFlags });
+
+// In the hub's frame, offer the hub the studio's sections for its rail (capabilities.ts). Outside
+// one, this does nothing.
+Frame.serve(pageCapabilities);

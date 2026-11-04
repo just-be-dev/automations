@@ -25,6 +25,7 @@
     "@humanlayer/channels-alchemy-cloudflare": "0.1.0",
     "@humanlayer/channels-delivery": "0.1.0",
     "@humanlayer/channels-slack": "0.1.0",
+    "@just-be/hub-app": "file:./vendor/hub-app",
     "@tailwindcss/vite": "4.3.3",
     "agents": "latest",
     "alchemy": "2.0.0-beta.83",

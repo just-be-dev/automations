@@ -1,4 +1,7 @@
-/** Renders Lucide node trees as Foldkit elements and assigns consistent icons to workflow triggers. */
+/**
+ * Renders Lucide node trees as Foldkit elements or as SVG documents, and assigns consistent icons to
+ * workflow triggers.
+ */
 import type { Attribute, ChildAttribute, Html, HtmlBuilder } from "foldkit/html";
 import { CalendarClock, CalendarDays, Play, Radio, type IconNode, type SVGProps } from "lucide";
 import type { Trigger } from "../../workflow.ts";
@@ -78,6 +81,26 @@ export const icon = <M>(
     [...svgAttributes(className, h), ...(position ? [h.DataAttribute("icon", position)] : [])],
     node.map(([tag, attrs]) => svgElement(tag, h)(nodeToAttributes(attrs, h))),
   );
+
+const escapeAttribute = (value: string) =>
+  value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+
+/**
+ * A lucide icon as a standalone 24×24 SVG document with lucide's stroke attributes, for places that
+ * take an image rather than elements, such as the hub's rail (capabilities.ts).
+ */
+export const iconDocument = (node: IconNode): string => {
+  const children = node
+    .map(
+      ([tag, attrs]) =>
+        `<${tag}${Object.entries(attrs)
+          .filter(([, value]) => value !== undefined)
+          .map(([name, value]) => ` ${name}="${escapeAttribute(String(value))}"`)
+          .join("")}/>`,
+    )
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${children}</svg>`;
+};
 
 /** The icon for what starts a workflow's runs. */
 export const triggerIcon = (trigger: Trigger): IconNode => {
