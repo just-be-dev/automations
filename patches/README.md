@@ -4,28 +4,35 @@ Bun applies these patches on install through `patchedDependencies` in `package.j
 
 Every patch needs an entry here. Inside the patched code, mark the change with a `PATCH(automations)` comment.
 
-## Foldkit DevTools MCP reconnect loop under `alchemy dev`
+## Alchemy's Vite dev proxy hangs requests the Studio forwards
 
-Patches `@foldkit/vite-plugin@0.27.1` and `@foldkit/devtools-mcp@0.24.1`. Rechecked against `alchemy@2.0.0-beta.83`: neither upstream fix has landed.
+Patches `@alchemy.run/cloudflare-runtime@2.0.0-beta.85` (`src/vite/worker-request.ts` and its build in `dist/vite/node/plugin.mjs`).
 
-**Symptom.** Under `alchemy dev`, every agent session's Foldkit DevTools MCP server connected to the relay and disconnected many times per second. The MCP tools were unusable, and the dev server log filled with `MCP client connected` and `MCP client disconnected` lines.
+**Symptom.** Under `alchemy dev`, every request with a body sent to the Studio's `/api/*`, such as `POST /api/mcp` or `POST /api/changes`, hung until the client gave up. The same request sent straight to the Api's port, or with no body, was answered. Under beta.83 it worked.
 
-**Cause.** Two upstream behaviors combine:
+**Cause.** Since beta.85, `forwardWorkerRequest` sends a request with a body to workerd with `Expect: 100-continue`, and pipes the body only after workerd answers `100 Continue`. workerd answers that only when the Worker reads the body itself. The Studio's edge (`edge.ts`) doesn't read it: it hands the request to the `API` service binding (`env.API.fetch(request)`), so the 100 never comes and the body is never sent. Removing the `expect` header in the edge doesn't help.
 
-1. `@foldkit/vite-plugin` hosts its MCP relay at `/__foldkit/devtools-mcp` on Vite's own `httpServer`. Alchemy's Cloudflare Vite integration (`handleWebSocket` in `@alchemy.run/cloudflare-runtime`, `src/vite/websockets.ts`) adds its own `upgrade` listener to the same server. That listener forwards every upgrade whose `sec-websocket-protocol` doesn't start with `vite` to workerd. The worker answers with a non-101 response, which Alchemy writes onto the socket Foldkit has already accepted and then closes it. Before beta.82 Alchemy destroyed the socket instead; the result is the same. The client sees the connection open and then close with code 1006 about 20 ms later.
-2. `@foldkit/devtools-mcp` only backs off when an open fails. When a socket opens and then closes, it reconnects immediately, so (1) turns into a tight loop.
+**Patch.** `hasBody` is always `false`, so no request asks for `100 Continue` and every body is piped at once, as before beta.85. Upstream added the wait to avoid racing a Worker that answers without reading an upload (a 413). This app has no such route.
+
+**Remove when** Alchemy's Vite proxy forwards a body that a Worker hands to a service binding. Check under `mise run dev`: `curl -X POST -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"ping"}' $STUDIO_URL/api/mcp` must answer at once.
+
+## humanlayer channels on Alchemy beta.85 and Effect 4.1
+
+Patches `@humanlayer/channels-delivery@0.1.0`, `@humanlayer/channels-slack@0.1.0` and `@humanlayer/channels-alchemy-cloudflare@0.1.0`, the latest releases.
+
+**Symptom.** After the move to `alchemy@2.0.0-beta.85` and `effect@4.1`, every module that reached the Slack channels failed to load: `Export named 'Crypto' not found in module 'effect'`, and `Cannot find module 'alchemy/Cloudflare'`. The Slack tests and the `Channels` Worker broke with them.
+
+**Cause.** The packages were built against `effect@4.0` and `alchemy@2.0.0-beta.83`:
+
+1. Effect 4.1 removed the `Crypto` module and its `Crypto.Crypto` service. Its replacements are per-family services under `effect/crypto`, such as `SecureRandom` and `Digest`, and `BrowserCrypto.layer` provides them all.
+2. Alchemy beta.84 moved the Cloudflare provider out of `alchemy` into `@alchemy.run/cloudflare`, so `alchemy/Cloudflare` no longer exists.
 
 **Patches.**
 
-- `@foldkit/vite-plugin`: `startMcpRelay` always uses `bindLoopbackRelay`, which is a token-protected listener on its own `127.0.0.1` port, published to the relay registry. The relay no longer attaches to Vite's `httpServer`, so Alchemy's upgrade listener never sees it. The fixed `devToolsMcpPort` path is unchanged.
-- `@foldkit/devtools-mcp`: in `webSocketClient.js`, a connection that closes within 5 seconds of opening counts as a failure. Reconnects then back off exponentially, from 0.5 s up to 30 s. A connection that stays up longer resets the backoff.
+- In each `dist` file that used `Crypto` from `effect`, the import is dropped. A file that used `Crypto.Crypto` gets a local `Crypto` shim instead. In `.js` it is an Effect that reads `SecureRandom` and `Digest` and offers the three methods the packages call: `randomBytes`, `randomUUIDv4` and `digest('SHA-256', …)`. In `.d.ts` it is a type alias for `SecureRandom | Digest`. `MailboxProcessing.js` captures and provides `SecureRandom` and `Digest` where it used to capture and provide `Crypto.Crypto`. These operations can no longer fail, so the packages' `catchTag('PlatformError')` around them never fires.
+- `channels-alchemy-cloudflare` imports `@alchemy.run/cloudflare` instead of `alchemy/Cloudflare` (`MailboxStorage` and the `ChannelsCloudflare` types).
 
-**Remove when** either fix lands upstream and the dev server log shows one stable `MCP client connected` per MCP server under `alchemy dev`:
-
-- Foldkit hosts the relay on a dedicated loopback listener, or otherwise keeps it away from other upgrade handlers, and backs off reconnects after short-lived connections.
-- Alchemy's `handleWebSocket` stops forwarding upgrades that another listener has already handled, or only forwards paths the worker serves.
-
-The backoff patch is worth keeping until Foldkit has its own backoff. It stops the loop whatever the cause of the drop.
+**Remove when** humanlayer/effect-channels publishes releases built on `effect@4.1` and `@alchemy.run/cloudflare`. Check that `bun run test` passes, `src/channels/slack.test.ts` included, and that a Slack message still reaches a run under `alchemy dev`.
 
 ## pi-ai gives up on Unified Billing's rate limit
 

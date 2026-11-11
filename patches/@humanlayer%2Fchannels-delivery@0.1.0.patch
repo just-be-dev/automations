@@ -1,0 +1,196 @@
+diff --git a/dist/Channels.d.ts b/dist/Channels.d.ts
+index 14a466666fe60cec919a8829510f8c3d3d2f5dde..28945dd01153efa90c6d8787780ce30d74004136 100644
+--- a/dist/Channels.d.ts
++++ b/dist/Channels.d.ts
+@@ -5,7 +5,7 @@
+  * The two halves it is made of are exported too, for hosts that run them in different places.
+  * A Cloudflare Worker serves `routesLayer` while its Durable Object runs `processingLayer`.
+  */
+-import { Crypto, Layer, Scope } from 'effect';
++import { Layer, Scope } from 'effect';
+ import { HttpRouter } from 'effect/http';
+ import type { ChannelsProvider, ChannelsProviderRequirements } from './ChannelsProvider.js';
+ import type { ChannelsStorage } from './ChannelsStorage.js';
+@@ -14,6 +14,12 @@ import { MailboxDelivery } from './MailboxDelivery.js';
+ import type { MailboxProcessingOptions } from './MailboxProcessing.js';
+ import type { MailboxSubscriptions } from './MailboxSubscriptions.js';
+ import type { WebhookRoutesOptions } from './ProviderWebhooks.js';
++import type { SecureRandom as SecureRandomService } from 'effect/crypto/SecureRandom';
++import type { Digest as DigestService } from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++declare namespace Crypto {
++    type Crypto = SecureRandomService | DigestService;
++}
+ /**
+  * Router settings a bot's routes need. A delivery ID is longer than the router's default
+  * 100-character limit on a path parameter, so an application that mounts `routes` on its own
+diff --git a/dist/Channels.js b/dist/Channels.js
+index 38044b7b7dcbb64f2f53aea2243c0010db6e535f..134ef18f69af4df5eecb85fe9825e7fac8c2be00 100644
+--- a/dist/Channels.js
++++ b/dist/Channels.js
+@@ -5,7 +5,7 @@
+  * The two halves it is made of are exported too, for hosts that run them in different places.
+  * A Cloudflare Worker serves `routesLayer` while its Durable Object runs `processingLayer`.
+  */
+-import { Context, Crypto, Effect, Exit, Layer, Predicate, Scope } from 'effect';
++import { Context, Effect, Exit, Layer, Predicate, Scope } from 'effect'; // PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
+ import { HttpEffect, HttpRouter } from 'effect/http';
+ import { DeliveryControlLive } from './DeliveryControl.js';
+ import { deliveryApiRoutes } from './DeliveryHttpServer.js';
+diff --git a/dist/ChannelsProvider.d.ts b/dist/ChannelsProvider.d.ts
+index ac8e8bcf01eaf735930f1cfbd9f3b9535d4fdd7b..83f7fc8a18a09828b7d7de4f6a7ffb8b34c8a6bf 100644
+--- a/dist/ChannelsProvider.d.ts
++++ b/dist/ChannelsProvider.d.ts
+@@ -9,12 +9,18 @@
+  * A provider may also send saved output, such as a handed-off delivery's final message. That half runs
+  * beside the callback half and needs nothing from the host.
+  */
+-import type { Crypto, Effect, Scope } from 'effect';
++import type { Effect, Scope } from 'effect';
+ import type { DeliveryMode } from './MailboxPolicy.js';
+ import type { MailboxSubscriptions } from './MailboxSubscriptions.js';
+ import type { ProviderEventProcessor } from './ProviderEventProcessing.js';
+ import type { ProviderOutputProcessor } from './ProviderOutput.js';
+ import type { WebhookProvider } from './ProviderWebhooks.js';
++import type { SecureRandom as SecureRandomService } from 'effect/crypto/SecureRandom';
++import type { Digest as DigestService } from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++declare namespace Crypto {
++    type Crypto = SecureRandomService | DigestService;
++}
+ export type ChannelsProviderBuildInput = {
+     readonly namespace: string;
+ };
+diff --git a/dist/DeliveryReference.d.ts b/dist/DeliveryReference.d.ts
+index d2966bb3a45863e574f31f8b83b01bb9b085ac9c..163e127504604a01fc2d5e94e75b72955d201bae 100644
+--- a/dist/DeliveryReference.d.ts
++++ b/dist/DeliveryReference.d.ts
+@@ -6,7 +6,13 @@
+  * on every retry or recovery. The public delivery ID carries the mailbox key and the batch ID, so a
+  * host can route a request to the owning mailbox without a lookup table.
+  */
+-import { Crypto, Effect, Option, Schema } from 'effect';
++import { Effect, Option, Schema } from 'effect';
++import type { SecureRandom as SecureRandomService } from 'effect/crypto/SecureRandom';
++import type { Digest as DigestService } from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++declare namespace Crypto {
++    type Crypto = SecureRandomService | DigestService;
++}
+ /** The longest public delivery ID, so it fits in a request path on every host. */
+ export declare const DELIVERY_ID_MAX_LENGTH = 2048;
+ /** The longest mailbox key, once base64url-encoded, that still leaves room in a delivery ID. */
+diff --git a/dist/DeliveryReference.js b/dist/DeliveryReference.js
+index d5e4f8ed1af75d2f58ce326cb9edd35237beeecd..0c254ef909918a64f05812f3f5e4658cd214b0e3 100644
+--- a/dist/DeliveryReference.js
++++ b/dist/DeliveryReference.js
+@@ -6,8 +6,25 @@
+  * on every retry or recovery. The public delivery ID carries the mailbox key and the batch ID, so a
+  * host can route a request to the owning mailbox without a lookup table.
+  */
+-import { Crypto, Effect, Option, Result, Schema } from 'effect';
++import { Effect, Option, Result, Schema } from 'effect';
+ import { Base64Url } from 'effect/encoding';
++import * as SecureRandom from 'effect/crypto/SecureRandom';
++import * as Digest from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++const Crypto = {
++    Crypto: Effect.gen(function* () {
++        const random = yield* SecureRandom.SecureRandom;
++        const digest = yield* Digest.Digest;
++        return {
++            randomBytes: random.randomBytes,
++            randomUUIDv4: random.uuidV4(),
++            digest: (algorithm, data) => {
++                if (algorithm !== 'SHA-256') return Effect.die(new Error(`Unsupported digest ${algorithm}`));
++                return digest.digest(Digest.sha256, data);
++            },
++        };
++    }),
++};
+ /** The longest public delivery ID, so it fits in a request path on every host. */
+ export const DELIVERY_ID_MAX_LENGTH = 2_048;
+ /** The longest mailbox key, once base64url-encoded, that still leaves room in a delivery ID. */
+diff --git a/dist/MailboxProcessing.d.ts b/dist/MailboxProcessing.d.ts
+index 834ee82b18d93ef6f5172ea27b00851358d14c79..ea30f75da42f21600176da88c349b6fde2055e58 100644
+--- a/dist/MailboxProcessing.d.ts
++++ b/dist/MailboxProcessing.d.ts
+@@ -6,13 +6,19 @@
+  * and retries, so a provider outage never runs an application callback again.
+  *
+  */
+-import { Cause, Context, Crypto, Effect, Layer, Option, Schema } from 'effect';
++import { Cause, Context, Effect, Layer, Option, Schema } from 'effect';
+ import { DeliveryPreparationConflict, PreparedDeliveryInvocation, ProviderDeliveryExecution, type DeliveryHandoffUnsupported } from './DeliveryContext.js';
+ import { type ActiveDelivery } from './DeliveryLifecycle.js';
+ import { type DeliveryOperation } from './DeliveryOperation.js';
+ import { type DeliveryMode } from './MailboxPolicy.js';
+ import { ProviderOutputDispatcher } from './ProviderOutput.js';
+ import { DeliveryAdmissionBatch, type ProviderEventProcessingError, type ProviderEventResult, type ProviderEventProcessor } from './ProviderEventProcessing.js';
++import type { SecureRandom as SecureRandomService } from 'effect/crypto/SecureRandom';
++import type { Digest as DigestService } from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++declare namespace Crypto {
++    type Crypto = SecureRandomService | DigestService;
++}
+ /** An idle mailbox with events waiting. The delivery mode decides whether it runs now. */
+ export declare const WaitingMailbox: Schema.TaggedStruct<"WaitingMailbox", {
+     readonly mailboxKey: Schema.NonEmptyString;
+diff --git a/dist/MailboxProcessing.js b/dist/MailboxProcessing.js
+index b8fd211535563af8f31629921832a5a2e9fdc45a..f446941f452e05eec00f5a486904ad7938f8255c 100644
+--- a/dist/MailboxProcessing.js
++++ b/dist/MailboxProcessing.js
+@@ -6,7 +6,7 @@
+  * and retries, so a provider outage never runs an application callback again.
+  *
+  */
+-import { Cause, Clock, Context, Crypto, Data, Duration, Effect, Exit, Layer, Match, Option, Predicate, Random, Redacted, Ref, Schema, } from 'effect';
++import { Cause, Clock, Context, Data, Duration, Effect, Exit, Layer, Match, Option, Predicate, Random, Redacted, Ref, Schema } from 'effect';
+ import { DEFAULT_HANDOFF_FAIL_AFTER, DeliveryContext, DeliveryHandoff, DeliveryHandoffRejected, DeliveryHandoffUnavailable, DeliveryPreparationConflict, DeliveryPreparationUnavailable, PreparedDeliveryInvocation, ProviderDeliveryExecution, } from './DeliveryContext.js';
+ import { ExternalLink } from './DeliveryLink.js';
+ import { activityToClear, reactionAddedReference, renderedDeliveryPlan, sentMessageReference, } from './DeliveryLifecycle.js';
+@@ -18,6 +18,23 @@ import { BatchId, DeliveryAccessToken, isRoutableMailboxKey, makeBatchId, makeCo
+ import { decideMailboxClaim, MailboxClaimDecision, MailboxSequence, Timestamp, WaitingEvents, } from './MailboxPolicy.js';
+ import { ProviderOutputAttempt, ProviderOutputDispatcher, ProviderPresentOutcome, } from './ProviderOutput.js';
+ import { DeliveryAdmissionBatch, processProviderEvent, } from './ProviderEventProcessing.js';
++import * as SecureRandom from 'effect/crypto/SecureRandom';
++import * as Digest from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++const Crypto = {
++    Crypto: Effect.gen(function* () {
++        const random = yield* SecureRandom.SecureRandom;
++        const digest = yield* Digest.Digest;
++        return {
++            randomBytes: random.randomBytes,
++            randomUUIDv4: random.uuidV4(),
++            digest: (algorithm, data) => {
++                if (algorithm !== 'SHA-256') return Effect.die(new Error(`Unsupported digest ${algorithm}`));
++                return digest.digest(Digest.sha256, data);
++            },
++        };
++    }),
++};
+ const LeaseMilliseconds = Schema.Int.check(Schema.isGreaterThan(0)).check(Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER));
+ /** An idle mailbox with events waiting. The delivery mode decides whether it runs now. */
+ export const WaitingMailbox = Schema.TaggedStruct('WaitingMailbox', {
+@@ -605,8 +622,9 @@ export const makeMailboxProcessing = (options) => Effect.gen(function* () {
+     const providerEventDispatcher = yield* ProviderEventDispatcher;
+     const providerOutputDispatcher = yield* ProviderOutputDispatcher;
+     /** Makes each new batch's ID and remote-worker token, and each output operation's idempotency key. */
+-    const crypto = yield* Crypto.Crypto;
+-    const runClaim = (claim) => processClaim({ claim, maxAttempts: options.maxAttempts ?? 5, leaseMs: options.leaseMs }).pipe(Effect.provideService(MailboxProcessingBackend, processingBackend), Effect.provideService(ProviderEventDispatcher, providerEventDispatcher), Effect.provideService(Crypto.Crypto, crypto));
++    const secureRandom = yield* SecureRandom.SecureRandom;
++    const digestService = yield* Digest.Digest;
++    const runClaim = (claim) => processClaim({ claim, maxAttempts: options.maxAttempts ?? 5, leaseMs: options.leaseMs }).pipe(Effect.provideService(MailboxProcessingBackend, processingBackend), Effect.provideService(ProviderEventDispatcher, providerEventDispatcher), Effect.provideService(SecureRandom.SecureRandom, secureRandom), Effect.provideService(Digest.Digest, digestService));
+     const runOutput = (claim) => processOutputClaim({
+         claim,
+         maxAttempts: options.outputMaxAttempts ?? DEFAULT_OUTPUT_MAX_ATTEMPTS,
+@@ -630,7 +648,7 @@ export const makeMailboxProcessing = (options) => Effect.gen(function* () {
+             mailbox,
+             leaseMs: options.leaseMs,
+             deliveryModeFor: options.deliveryModeFor,
+-        }).pipe(Effect.provideService(MailboxProcessingBackend, processingBackend), Effect.provideService(Crypto.Crypto, crypto), Effect.catchTag('MailboxProcessingUnavailable', (error) => Effect.logError('Mailbox could not be claimed or deferred', error).pipe(Effect.annotateLogs({ mailbox_key: mailbox.mailboxKey }), Effect.as(ReadyMailboxOutcome.Skipped()))));
++        }).pipe(Effect.provideService(MailboxProcessingBackend, processingBackend), Effect.provideService(SecureRandom.SecureRandom, secureRandom), Effect.provideService(Digest.Digest, digestService), Effect.catchTag('MailboxProcessingUnavailable', (error) => Effect.logError('Mailbox could not be claimed or deferred', error).pipe(Effect.annotateLogs({ mailbox_key: mailbox.mailboxKey }), Effect.as(ReadyMailboxOutcome.Skipped()))));
+         yield* ReadyMailboxOutcome.$match(outcome, {
+             Deferred: () => Effect.void,
+             Skipped: () => Effect.void,

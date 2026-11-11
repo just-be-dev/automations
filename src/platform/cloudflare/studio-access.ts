@@ -3,7 +3,7 @@
  * stack imports this module (through stack.ts and api.ts); `alchemy dev` declares neither.
  */
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "alchemy/Cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import { hubToken } from "./hub-frame.ts";
 

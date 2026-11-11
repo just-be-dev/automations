@@ -1,0 +1,54 @@
+diff --git a/node_modules/@humanlayer/channels-alchemy-cloudflare/.bun-tag-ed4f7d51477e8986 b/.bun-tag-ed4f7d51477e8986
+new file mode 100644
+index 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+diff --git a/dist/ChannelsCloudflare.d.ts b/dist/ChannelsCloudflare.d.ts
+index 1b03340740334afc050ebc6b121aff2fe70d1b58..a9a07f8e2dd7b4519cb8aad43de8152f579f789a 100644
+--- a/dist/ChannelsCloudflare.d.ts
++++ b/dist/ChannelsCloudflare.d.ts
+@@ -7,12 +7,18 @@
+  * alarm fires. Both halves are built from the same options, so they cannot drift apart.
+  */
+ import { Channels, type ChannelsProviderRequirements, type MailboxSubscriptions } from '@humanlayer/channels-delivery';
+-import type * as Cloudflare from 'alchemy/Cloudflare';
++import type * as Cloudflare from '@alchemy.run/cloudflare'; // PATCH(automations): Cloudflare moved out of alchemy in beta.84
+ import { RuntimeContext } from 'alchemy/RuntimeContext';
+-import { type Crypto, Effect, Layer } from 'effect';
++import { Effect, Layer } from 'effect';
+ import * as HttpRouter from 'effect/http/HttpRouter';
+ import { type MailboxAlarmHandlerOptions } from './MailboxAlarm.js';
+ import { type MailboxStorage } from './MailboxStorage.js';
++import type { SecureRandom as SecureRandomService } from 'effect/crypto/SecureRandom';
++import type { Digest as DigestService } from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++declare namespace Crypto {
++    type Crypto = SecureRandomService | DigestService;
++}
+ /**
+  * The Durable Object half over the given `MailboxStorage`. `make` runs it over the Durable Object's own storage.
+  *
+diff --git a/dist/MailboxStorage.d.ts b/dist/MailboxStorage.d.ts
+index 4a7b2899343578d514fd09740bfbfa786bdc6c5a..d50b9068727fb8f91931d0d135ecfb0ad286fdde 100644
+--- a/dist/MailboxStorage.d.ts
++++ b/dist/MailboxStorage.d.ts
+@@ -4,7 +4,7 @@
+  * The mailbox code depends on this narrow service instead of the whole Durable Object state, so a
+  * test can stand in for storage without faking the rest of the Durable Object.
+  */
+-import * as Cloudflare from 'alchemy/Cloudflare';
++import * as Cloudflare from '@alchemy.run/cloudflare'; // PATCH(automations): Cloudflare moved out of alchemy in beta.84
+ import { RuntimeContext } from 'alchemy/RuntimeContext';
+ import { Context, Effect, Layer, type Schema } from 'effect';
+ /** The storage operations a mailbox calls inside a storage transaction. */
+diff --git a/dist/MailboxStorage.js b/dist/MailboxStorage.js
+index 190ea16ed744125688d33e2ee5239f7a922f675d..137a1e00327d55952988604187fcc0cf352df889 100644
+--- a/dist/MailboxStorage.js
++++ b/dist/MailboxStorage.js
+@@ -4,7 +4,7 @@
+  * The mailbox code depends on this narrow service instead of the whole Durable Object state, so a
+  * test can stand in for storage without faking the rest of the Durable Object.
+  */
+-import * as Cloudflare from 'alchemy/Cloudflare';
++import * as Cloudflare from '@alchemy.run/cloudflare'; // PATCH(automations): Cloudflare moved out of alchemy in beta.84
+ import { RuntimeContext } from 'alchemy/RuntimeContext';
+ import { Context, Effect, Layer } from 'effect';
+ export class MailboxStorage extends Context.Service()('@humanlayer/channels-alchemy-cloudflare/MailboxStorage') {

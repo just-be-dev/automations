@@ -58,7 +58,15 @@
           },
           {
             "include": ["evals/framework/cli.ts"],
-            "options": { "allowedUnstableApis": ["effect/cli"] }
+            "options": { "allowedUnstableApis": ["effect/cli", "@effect/platform-bun"] }
+          },
+          {
+            "include": ["demo/reset.ts"],
+            "options": { "allowedUnstableApis": ["@effect/platform-bun"] }
+          },
+          {
+            "include": ["src/platform/cloudflare/channels.ts"],
+            "options": { "allowedUnstableApis": ["@effect/platform-browser"] }
           }
         ]
       }

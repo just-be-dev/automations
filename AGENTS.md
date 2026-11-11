@@ -135,7 +135,7 @@ Stick to these `GET` routes unless the user asks for more. `chat` calls Workers 
 
 - Alchemy 2 is a beta Effect API, and the v1 (`await alchemy(...)`) docs don't apply.
   - Docs index: https://alchemy.run/llms.txt (append `.md` to a page URL to get markdown).
-  - The installed source in `node_modules/alchemy/src` is the final reference.
+  - The installed source in `node_modules/alchemy/src` and, for the Cloudflare provider, `node_modules/@alchemy.run/cloudflare/src` is the final reference. Since beta.84 the provider is its own package: import it from `@alchemy.run/cloudflare`, not `alchemy/Cloudflare`.
 - Each Worker and Durable Object has two phases:
   - The outer Effect runs at plan time and at cold start. Keep it to binding calls such as `yield* Automation` and `Cloudflare.Workers.AI()`.
   - The inner Effect or handler runs per instance or per request. Storage, the AI binding's `raw`, and callbacks are only usable there.

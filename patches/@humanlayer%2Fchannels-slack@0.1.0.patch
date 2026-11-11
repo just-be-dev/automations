@@ -1,0 +1,75 @@
+diff --git a/dist/SlackWebhookProvider.d.ts b/dist/SlackWebhookProvider.d.ts
+index 7b825bfa5cd60b87295376a9e09d0bb4527afb9c..bd9415035b0f911f284ad14bf0fe044ed47d14fa 100644
+--- a/dist/SlackWebhookProvider.d.ts
++++ b/dist/SlackWebhookProvider.d.ts
+@@ -1,6 +1,12 @@
+ import { type WebhookProvider } from '@humanlayer/channels-delivery';
+-import { Crypto, Redacted } from 'effect';
++import { Redacted } from 'effect';
+ import { SlackApi } from './SlackApi.js';
++import type { SecureRandom as SecureRandomService } from 'effect/crypto/SecureRandom';
++import type { Digest as DigestService } from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++declare namespace Crypto {
++    type Crypto = SecureRandomService | DigestService;
++}
+ export type SlackWebhookProviderOptions = {
+     readonly namespace: string;
+     readonly signingSecret: Redacted.Redacted<string>;
+diff --git a/dist/SlackWebhookProvider.js b/dist/SlackWebhookProvider.js
+index d57a1676cd4d452e3f74ecfc65d48ae5f9358b90..b86a834c24792d6be27b48c1eb57ba5eb966e4d1 100644
+--- a/dist/SlackWebhookProvider.js
++++ b/dist/SlackWebhookProvider.js
+@@ -1,5 +1,5 @@
+ import { DeliveryAdmission, ProviderWebhookEvent, ProviderWebhookIgnored, ProviderWebhookResponse, WebhookAuthenticationError, WebhookPayloadInvalidError, } from '@humanlayer/channels-delivery';
+-import { Crypto, Effect, Match, Redacted, Schema } from 'effect';
++import { Effect, Match, Redacted, Schema } from 'effect'; // PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
+ import { SlackApi } from './SlackApi.js';
+ import { slackThreadResourceId } from './SlackIdentity.js';
+ import { SlackMessageRef } from './SlackModels.js';
+diff --git a/dist/SlackWebhookSignature.d.ts b/dist/SlackWebhookSignature.d.ts
+index 5c94741554991ba16b91cb9e5ac97ad63724aa0b..4252ecf107c3401d94e9917bf3b5862d1e623e33 100644
+--- a/dist/SlackWebhookSignature.d.ts
++++ b/dist/SlackWebhookSignature.d.ts
+@@ -1,5 +1,11 @@
+ import { WebhookAuthenticationError } from '@humanlayer/channels-delivery';
+-import { Crypto, Effect, Redacted } from 'effect';
++import { Effect, Redacted } from 'effect';
++import type { SecureRandom as SecureRandomService } from 'effect/crypto/SecureRandom';
++import type { Digest as DigestService } from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++declare namespace Crypto {
++    type Crypto = SecureRandomService | DigestService;
++}
+ /** Computes the `x-slack-signature` header value Slack sends for these body bytes at this timestamp. */
+ export declare const signSlackBody: (input: {
+     readonly signingSecret: Redacted.Redacted<string>;
+diff --git a/dist/SlackWebhookSignature.js b/dist/SlackWebhookSignature.js
+index dafa88922a6ec6aef49c6096293f25ec85f059ab..130e464fb7016e4899dece2263105e3484c1d0ff 100644
+--- a/dist/SlackWebhookSignature.js
++++ b/dist/SlackWebhookSignature.js
+@@ -1,6 +1,23 @@
+ import { WebhookAuthenticationError } from '@humanlayer/channels-delivery';
+-import { Clock, Crypto, Effect, Redacted, Schema } from 'effect';
++import { Clock, Effect, Redacted, Schema } from 'effect';
+ import { Hex } from 'effect/encoding';
++import * as SecureRandom from 'effect/crypto/SecureRandom';
++import * as Digest from 'effect/crypto/Digest';
++// PATCH(automations): effect 4.1 replaced Crypto with effect/crypto's SecureRandom and Digest
++const Crypto = {
++    Crypto: Effect.gen(function* () {
++        const random = yield* SecureRandom.SecureRandom;
++        const digest = yield* Digest.Digest;
++        return {
++            randomBytes: random.randomBytes,
++            randomUUIDv4: random.uuidV4(),
++            digest: (algorithm, data) => {
++                if (algorithm !== 'SHA-256') return Effect.die(new Error(`Unsupported digest ${algorithm}`));
++                return digest.digest(Digest.sha256, data);
++            },
++        };
++    }),
++};
+ const SlackHmacInput = Schema.Struct({
+     secret: Schema.Redacted(Schema.String, { disallowJsonEncode: true }),
+     data: Schema.Uint8Array,

@@ -4,7 +4,7 @@
  * Only the stack imports this module: the edge, which imports hub.ts at runtime, must not reach
  * Alchemy.
  */
-import * as Cloudflare from "alchemy/Cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import type * as Effect from "effect/Effect";
 
 const AGENTS_STACK = "cfp";

@@ -3,8 +3,8 @@
  * Workers AI is reached with the Alchemy Cloudflare profile (`ALCHEMY_PROFILE`, or the default).
  */
 
-import * as Cloudflare from "alchemy/Cloudflare";
-import * as Core from "alchemy/Test/Core";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Core from "@alchemy.run/test/Core";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -49,7 +49,7 @@ export const layer = Layer.effect(
       Option.match(model, { onNone: () => ({}), onSome: (name) => ({ model: name }) });
 
     /** POSTs JSON and resolves with the body, failing with the Worker's `{ error }`. */
-    const post = (path: string, body: object) =>
+    const post = (path: string, body: Record<string, unknown>) =>
       Effect.tryPromise({
         try: async (signal) => {
           const response = await fetch(new URL(path, url), {

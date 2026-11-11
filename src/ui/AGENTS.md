@@ -60,7 +60,7 @@ Tailwind classes don't say which view drew an element, so every named view marks
 - Use an attribute, not a class. Foldkit keeps only the last `h.Class` on an element, so a name added in its own `h.Class` would silently drop the element's styles, and a class invites styling.
 - `data-component` is for finding views while debugging. Don't style against it or query it in tests; Scene tests use accessible locators. foldcn components keep their own `data-slot`, which their styles read.
 
-Upstream paths below are relative to [the Foldkit repository at `foldkit@0.168.0`](https://github.com/foldkit/foldkit/tree/foldkit@0.168.0), not this project:
+Upstream paths below are relative to [the Foldkit repository at `foldkit@0.170.0`](https://github.com/foldkit/foldkit/tree/foldkit@0.170.0), not this project:
 
 - `examples/`: runnable examples for idiomatic patterns.
 - `packages/foldkit/src/`: framework source and API signatures.
@@ -70,7 +70,7 @@ Read https://foldkit.dev/ai/overview.md and https://foldkit.dev/llms.txt for onl
 
 ## After a Foldkit upgrade
 
-The conventions below are adapted from the upstream `FOLDKIT.md` for Foldkit **0.168.0**. Whenever Foldkit is updated, refresh them in the same change:
+The conventions below are adapted from the upstream `FOLDKIT.md` for Foldkit **0.170.0**. Whenever Foldkit is updated, refresh them in the same change:
 
 1. Determine the installed version from `node_modules/foldkit/package.json`.
 2. Fetch `packages/create-foldkit-app/templates/base/FOLDKIT.md` from the matching `foldkit@<version>` tag: `https://raw.githubusercontent.com/foldkit/foldkit/foldkit@<version>/packages/create-foldkit-app/templates/base/FOLDKIT.md`. For a canary version, use the full source commit named by its version instead of a release tag.
@@ -143,7 +143,7 @@ Command args contain values already present in the Model or Message. Calling `Da
 
 For the with-args shape, see upstream `examples/weather/src/main.ts` or `examples/kanban/src/command.ts`. For an argless DOM-side-effect Command, the argless form in `examples/kanban/src/command.ts` (`FocusAddCardInput`) is the canonical reference.
 
-For DOM operations (focus, scroll, modals, scroll lock), Foldkit ships a `Dom` module. For time, randomness, UUIDs, and delays, use Effect's APIs directly (`Clock`, `Random`, `Crypto.Crypto`, `Effect.sleep`). Provide the platform Crypto layer when using `Crypto.Crypto`. Don't reach for raw `document.querySelector`, `setTimeout`, `Date.now()`, or `Math.random()`.
+For DOM operations (focus, scroll, modals, scroll lock), Foldkit ships a `Dom` module. For time, randomness, UUIDs, and delays, use Effect's APIs directly (`Clock`, `Random`, `SecureRandom.SecureRandom`, `Effect.sleep`). Import `SecureRandom` from `effect/crypto` and provide `BrowserCrypto.layerSecureRandom` when using its service in the browser. Don't reach for raw `document.querySelector`, `setTimeout`, `Date.now()`, or `Math.random()`.
 
 ### File Organization
 

@@ -1,7 +1,7 @@
 /** Hosts effect-channels and Slack interactivity: the public Slack webhook Worker and one mailbox Durable Object per Slack thread. */
 import * as BrowserCrypto from "@effect/platform-browser/BrowserCrypto";
 import { ChannelsCloudflare, DeliveryMailboxes } from "@humanlayer/channels-alchemy-cloudflare";
-import * as Cloudflare from "alchemy/Cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
