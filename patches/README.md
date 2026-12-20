@@ -6,7 +6,7 @@ Every patch needs an entry here. Inside the patched code, mark the change with a
 
 ## Alchemy's Vite dev proxy hangs requests the Studio forwards
 
-Patches `@alchemy.run/cloudflare-runtime@2.0.0-beta.85` (`src/vite/worker-request.ts` and its build in `dist/vite/node/plugin.mjs`).
+Patches `@alchemy.run/cloudflare-runtime@2.0.0-beta.88` (`src/vite/worker-request.ts` and its build in `dist/vite/node/worker-request-*.mjs`; until beta.85 the build was inlined in `dist/vite/node/plugin.mjs`). beta.88 still sends `Expect: 100-continue`.
 
 **Symptom.** Under `alchemy dev`, every request with a body sent to the Studio's `/api/*`, such as `POST /api/mcp` or `POST /api/changes`, hung until the client gave up. The same request sent straight to the Api's port, or with no body, was answered. Under beta.83 it worked.
 
@@ -36,7 +36,7 @@ Patches `@humanlayer/channels-delivery@0.1.0`, `@humanlayer/channels-slack@0.1.0
 
 ## pi-ai gives up on Unified Billing's rate limit
 
-Patches `@earendil-works/pi-ai@1.0.4`.
+Patches `@earendil-works/pi-ai@1.10.0`. 1.10.0 still lists `billing` among the quota phrases.
 
 **Symptom.** With Claude through AI Gateway, paid by Cloudflare Unified Billing, a turn failed at once with `Agent did not answer: model_error (Unified billing rate limited)` whenever a few calls ran together, such as eval trials in parallel. pi never retried it.
 

@@ -14,6 +14,7 @@ import {
   type ModelRef,
   type Storage,
 } from "@earendil-works/pi-durable";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { assistantContent, readTrace } from "./pi-trace.ts";
 import { CLOUDFLARE_PROVIDER_ID, createAI } from "agents/models/pi-ai";
 import * as Effect from "effect/Effect";
@@ -43,13 +44,8 @@ export interface PiAgentOptions {
   readonly tools: ReadonlyArray<AgentTool>;
 }
 
-// pi takes a chord `Context` on every call without re-exporting chord. This is chord's
-// `BACKGROUND_CONTEXT` written structurally: no values, never cancelled.
-const context: Parameters<Harness["close"]>[0] = Object.freeze({
-  abortSignal: undefined,
-  value: () => undefined,
-  toString: () => "[Context automations background]",
-});
+// pi takes a chord `Context` on every call: no values, never cancelled, no telemetry.
+const context = BACKGROUND_CONTEXT;
 
 const attempt = <A>(operation: string, run: () => Promise<A>) =>
   Effect.tryPromise({
@@ -116,7 +112,7 @@ const toolExtension = (tools: ReadonlyArray<AgentTool>) =>
           if (Result.isFailure(result)) {
             throw new Error(result.failure.message);
           }
-          return { content: [{ type: "text", text: result.success }] };
+          return { output: [{ type: "text" as const, text: result.success }] };
         },
       }),
     ),

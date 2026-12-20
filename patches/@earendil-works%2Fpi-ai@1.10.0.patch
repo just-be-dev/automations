@@ -1,8 +1,8 @@
 diff --git a/dist/utils/retry.js b/dist/utils/retry.js
-index d3cb8e1ccbc38d5b91f9911dd4ee5692183b945f..6db83c540c09df7c16a88a072d62e917f5abde5c 100644
+index ddbcc38781fd1d2e07734c67256827ad306cf323..94e9d56bcc9fb2db8b2a77cfab3b9829c6e89c72 100644
 --- a/dist/utils/retry.js
 +++ b/dist/utils/retry.js
-@@ -187,6 +187,10 @@ export function isRetryableAssistantError(message) {
+@@ -268,6 +268,10 @@ export function isRetryableAssistantError(message) {
      if (message.stopReason !== "error" || !message.errorMessage)
          return false;
      const errorMessage = message.errorMessage;

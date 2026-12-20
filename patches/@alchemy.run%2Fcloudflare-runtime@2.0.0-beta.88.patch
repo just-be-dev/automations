@@ -1,0 +1,33 @@
+diff --git a/dist/vite/node/worker-request-BSO-PgVd.mjs b/dist/vite/node/worker-request-BSO-PgVd.mjs
+index c12e6dc402122e95d7ab4ae39001155f48222a4a..a3894800cf5c91387513401e4dd845dc17c7c0eb 100644
+--- a/dist/vite/node/worker-request-BSO-PgVd.mjs
++++ b/dist/vite/node/worker-request-BSO-PgVd.mjs
+@@ -106,7 +106,8 @@ function workerSocketPath() {
+ function forwardWorkerRequest(request, response, target, socketPath, proxySharedSecret, logger, next) {
+ 	const client = request.socket;
+ 	if (client.destroyed) return;
+-	const hasBody = request.headers["transfer-encoding"] !== void 0 || Number(request.headers["content-length"] ?? 0) > 0;
++	// PATCH(automations): never wait for `100 Continue`; workerd sends it only when the Worker reads the body itself, so a request handed to a service binding hung.
++	const hasBody = false;
+ 	const upstream = NodeHttp.request(target, {
+ 		socketPath,
+ 		agent: false,
+diff --git a/src/vite/worker-request.ts b/src/vite/worker-request.ts
+index e6aa641141d2234831991a2d96602cbb088136e9..1db8e155d3f364e8026caa3b61a86947a5bd3047 100644
+--- a/src/vite/worker-request.ts
++++ b/src/vite/worker-request.ts
+@@ -85,9 +85,11 @@ export function forwardWorkerRequest(
+   // oversized upload) then never receives the body: workerd closes the
+   // connection after such a response, and an upload still in flight races the
+   // response, which macOS can lose to the connection reset.
+-  const hasBody =
+-    request.headers["transfer-encoding"] !== undefined ||
+-    Number(request.headers["content-length"] ?? 0) > 0;
++  //
++  // PATCH(automations): never wait for `100 Continue`. workerd sends it only when
++  // the Worker reads the body itself; a Worker that hands the request to a
++  // service binding (`env.API.fetch(request)`) never does, so the request hung.
++  const hasBody = false as boolean;
+   const upstream = NodeHttp.request(target, {
+     socketPath,
+     agent: false,
