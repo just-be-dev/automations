@@ -90,6 +90,13 @@ class Statements {
     this.sql.exec(this.rewrite(sql), ...params.map(toBinding));
   }
 
+  /** SQLite's own count of the rows the statement changed, not the cursor's billing count. */
+  runCounted(sql: string, params: ReadonlyArray<SqliteValue>) {
+    this.run(sql, params);
+    const counted = this.sql.exec("SELECT changes() AS changes").next();
+    return counted.done === true ? 0 : Number(counted.value["changes"]);
+  }
+
   get<T extends object>(sql: string, params: ReadonlyArray<SqliteValue>) {
     const first = this.sql.exec(this.rewrite(sql), ...params.map(toBinding)).next();
     return first.done === true ? undefined : fromRow<T>(first.value);
@@ -161,6 +168,11 @@ class DurableObjectSqliteTransaction implements SqliteExecutor {
     this.statements.run(sql, params);
   }
 
+  async runCounted(sql: string, ...params: SqliteValue[]) {
+    this.assertActive();
+    return this.statements.runCounted(sql, params);
+  }
+
   async get<T extends object>(sql: string, ...params: SqliteValue[]) {
     this.assertActive();
     return this.statements.get<T>(sql, params);
@@ -186,6 +198,10 @@ class DurableObjectSqliteDatabase implements SqliteDatabase {
 
   run(sql: string, ...params: SqliteValue[]) {
     return this.queue.run(() => this.statements.run(sql, params));
+  }
+
+  runCounted(sql: string, ...params: SqliteValue[]) {
+    return this.queue.run(() => this.statements.runCounted(sql, params));
   }
 
   get<T extends object>(sql: string, ...params: SqliteValue[]) {

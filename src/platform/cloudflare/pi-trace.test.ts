@@ -15,14 +15,10 @@ import {
   Harness,
   MemoryStorage,
 } from "@earendil-works/pi-durable";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { readTrace } from "./pi-trace.ts";
 
-// chord's `BACKGROUND_CONTEXT`, written structurally as `pi.ts` does.
-const context: Parameters<Harness["close"]>[0] = Object.freeze({
-  abortSignal: undefined,
-  value: () => undefined,
-  toString: () => "[Context test]",
-});
+const context = BACKGROUND_CONTEXT;
 
 test("a trace reads instructions, the prompt, reasoning, tool calls and results in order", async () => {
   const faux = fauxProvider();

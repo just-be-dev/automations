@@ -185,10 +185,14 @@ export default class Automation extends Cloudflare.DurableObject<Automation>()(
         Schema.decodeUnknownEffect(Tick)(payload).pipe(
           Effect.orDie,
           Effect.flatMap(callbacks.tick),
+          // A failed tick dies, so the scheduler redelivers it.
+          Effect.orDie,
         ),
       );
       return operations;
-    }).pipe(Effect.provide(Layer.mergeAll(entities, index, events)));
+    }).pipe(
+      Effect.provide(Layer.mergeAll(entities, index, events, Cloudflare.DurableObjectCallbacks)),
+    );
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
